@@ -1,10 +1,10 @@
-/* Тема оформления (T-13): применяется в <head> до отрисовки, без мерцания.
+/* Тема оформления (T-13, T-14): применяется в <head> до отрисовки, без мерцания.
    Сохранённый выбор главнее prefers-color-scheme; без localStorage — без сохранения. */
 (function () {
   'use strict';
   var KEY = 'rs-theme';
-  var THEMES = ['crypt', 'parchment', 'ember'];
-  var COLORS = { crypt: '#4a0709', parchment: '#efe0bb', ember: '#1a0904' };
+  var THEMES = ['ember', 'parchment'];
+  var COLORS = { ember: '#0e0a08', parchment: '#efe0bb' };
   var root = document.documentElement;
 
   function saved() {
@@ -16,8 +16,9 @@
   function initial() {
     var s = saved();
     if (THEMES.indexOf(s) !== -1) return s;
+    if (s !== null) return 'ember';
     var light = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
-    return light ? 'parchment' : 'crypt';
+    return light ? 'parchment' : 'ember';
   }
   function apply(name) {
     root.setAttribute('data-theme', name);
