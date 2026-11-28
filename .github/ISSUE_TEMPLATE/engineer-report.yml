@@ -1,0 +1,55 @@
+name: Отчёт Engineer
+description: Итог работы по заданию. Копируется в описание PR или комментарий.
+title: "Отчёт: T-?"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Отчёт содержит факты: что сделано, чем проверено, что не проверено. Не заявляйте проверку, которую не запускали.
+  - type: input
+    id: brief
+    attributes:
+      label: Задание (issue) и PR
+      description: Ссылки на issue с ТЗ и на PR.
+    validations:
+      required: true
+  - type: input
+    id: base
+    attributes:
+      label: SHA базы
+      description: Полный SHA main, от которого начата работа.
+    validations:
+      required: true
+  - type: input
+    id: head
+    attributes:
+      label: SHA HEAD
+      description: Полный SHA последнего коммита ветки.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Файлы
+      description: Изменённые файлы и размер diff (добавлено/удалено).
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Проверки
+      description: Что запускали, в каких условиях и результат. Критерии из задания по номерам.
+    validations:
+      required: true
+  - type: textarea
+    id: unverified
+    attributes:
+      label: НЕ ПРОВЕРЕНО
+      description: Что не запускали и почему. Если всё проверено, напишите «нет».
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Риски и решения
+      description: Принятые технические решения, риски, вопросы владельцу. Было ли решение, которое нужно внести в docs/DECISIONS.md.

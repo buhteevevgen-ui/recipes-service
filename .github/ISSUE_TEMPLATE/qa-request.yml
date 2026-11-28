@@ -1,0 +1,56 @@
+name: Запрос QA
+description: Что проверить независимо от исполнителя. QA получает ссылки и критерии, а не рассуждения Engineer.
+title: "QA: PR #"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        QA читает issue, diff, PR и приложенные доказательства. QA не читает чаты и рассуждения исполнителя: не пересказывайте их в этом запросе.
+  - type: input
+    id: pr
+    attributes:
+      label: PR
+      description: Ссылка на PR.
+      placeholder: "https://github.com/buhteevevgen-ui/recipes-service/pull/N"
+    validations:
+      required: true
+  - type: input
+    id: sha
+    attributes:
+      label: SHA для проверки
+      description: Полный SHA HEAD ветки PR. Если HEAD изменится, запрос нужно обновить.
+    validations:
+      required: true
+  - type: input
+    id: brief
+    attributes:
+      label: Задание (issue)
+      description: Ссылка на issue с ТЗ, по которому сделана работа.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Что проверить
+      description: Маршруты, экраны, размеры окна, сценарии, браузеры.
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Критерии
+      description: Условия «пройдено» и «дефект» по пунктам.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Доказательства для QA
+      description: Ссылки на отчёт Engineer, комментарий smoke, логи, скриншоты. Только результаты и данные.
+  - type: checkboxes
+    id: independence
+    attributes:
+      label: Независимость QA
+      options:
+        - label: В запросе нет рассуждений и версий причин от Engineer, только ссылки, критерии и доказательства.
+          required: true

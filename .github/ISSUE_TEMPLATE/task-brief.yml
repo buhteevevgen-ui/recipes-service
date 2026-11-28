@@ -1,0 +1,61 @@
+name: Задание для Engineer
+description: ТЗ от Main для Engineer. Передавайте ссылку на этот issue, а не пересказ из чата.
+title: "T-?: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Одна задача — один issue. Engineer работает по тексту issue и не требует доступа к чатам. Запись в GitHub — только с подтверждением владельца.
+  - type: input
+    id: base
+    attributes:
+      label: База
+      description: Репозиторий, ветка и полный SHA main, от которого начинать. Engineer перед началом перепроверяет SHA и открытые PR.
+      placeholder: "buhteevevgen-ui/recipes-service, main, SHA"
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Цель
+      description: Что должно стать лучше и для кого, в двух-трёх предложениях.
+    validations:
+      required: true
+  - type: textarea
+    id: owner-decisions
+    attributes:
+      label: Решения владельца
+      description: Уже принятые решения по этой задаче со ссылкой на источник (запись в DECISIONS.md, PR, пункт бэклога). Если решений нет, напишите «нет».
+  - type: textarea
+    id: do
+    attributes:
+      label: Делать
+      description: Список действий и файлов, которые можно менять.
+    validations:
+      required: true
+  - type: textarea
+    id: dont
+    attributes:
+      label: Не делать
+      description: Что нельзя менять и какие решения Engineer принимать не вправе.
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Проверки
+      description: Что и чем проверить, критерии приёмки. Что не запускалось, Engineer помечает «НЕ ПРОВЕРЕНО» с причиной.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Результат
+      description: Что сдать (PR, отчёт по шаблону «Отчёт Engineer»), какие ссылки и слова не использовать (например, Closes/Fixes/Resolves).
+    validations:
+      required: true
+  - type: input
+    id: backlog
+    attributes:
+      label: Пункт бэклога
+      description: Номер пункта docs/BACKLOG.md, если есть. Если пункта нет, напишите «нет», номер не придумывается.
