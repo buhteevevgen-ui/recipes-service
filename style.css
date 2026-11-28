@@ -1,4 +1,4 @@
-/* Оформление в стиле Vampire Survivors (T-13, пункт 27 бэклога).
+/* Оформление в стиле Vampire Survivors (T-13, T-14, пункт 27 бэклога).
    Все цвета, рамки и тени — только переменные; тема задаётся data-theme на <html>. */
 
 @font-face {
@@ -10,37 +10,37 @@
 }
 
 :root,
-[data-theme="crypt"] {
-  --bg: #4a0709;
-  --dots: #65090b;
-  --surface: #151414;
-  --surface-2: #222121;
-  --text: #ffffff;
-  --muted: #c5d2da;
-  --accent: #eebb5b;
-  --link: #eebb5b;
-  --border: #eebb5b;
-  --border-strong: #eebb5b;
+[data-theme="ember"] {
+  --bg: #0e0a08;
+  --dots: #1c1410;
+  --surface: #1a1311;
+  --surface-2: #271d18;
+  --text: #f5ede4;
+  --muted: #d6c3b0;
+  --accent: #ffb238;
+  --link: #ffc661;
+  --border: #c2561c;
+  --border-strong: #ff9a4d;
   --shadow: #000000;
-  --btn-bg: #9f261e;
-  --btn-text: #ffffff;
-  --btn-hover-bg: #eebb5b;
-  --btn-hover-text: #151414;
-  --chip-bg: #222121;
-  --chip-text: #ffffff;
-  --chip-active-bg: #eebb5b;
-  --chip-active-text: #151414;
-  --badge-bg: #0b5884;
-  --badge-text: #ffffff;
-  --input-bg: #000000;
-  --input-text: #ffffff;
-  --placeholder: #c5d2da;
-  --focus: #66d9ef;
-  --error: #ffb0a8;
-  --error-bg: #3b0a08;
-  --error-border: #ff8a7a;
-  --mark-bg: #eebb5b;
-  --mark-text: #151414;
+  --btn-bg: #ffb238;
+  --btn-text: #241000;
+  --btn-hover-bg: #ffe0a8;
+  --btn-hover-text: #241000;
+  --chip-bg: #271d18;
+  --chip-text: #f5ede4;
+  --chip-active-bg: #ffb238;
+  --chip-active-text: #241000;
+  --badge-bg: #3a2a20;
+  --badge-text: #f5ede4;
+  --input-bg: #0e0a08;
+  --input-text: #f5ede4;
+  --placeholder: #d6c3b0;
+  --focus: #9ef0a0;
+  --error: #ffb3a1;
+  --error-bg: #2e1210;
+  --error-border: #ffb3a1;
+  --mark-bg: #ffb238;
+  --mark-text: #241000;
   color-scheme: dark;
 }
 
@@ -76,40 +76,6 @@
   --mark-bg: #3d2410;
   --mark-text: #fbf3dc;
   color-scheme: light;
-}
-
-[data-theme="ember"] {
-  --bg: #1a0904;
-  --dots: #5a2410;
-  --surface: #2c1209;
-  --surface-2: #3d1a0d;
-  --text: #fff2e3;
-  --muted: #f2c9a6;
-  --accent: #ffb238;
-  --link: #ffc661;
-  --border: #d9631e;
-  --border-strong: #ffa25c;
-  --shadow: #070201;
-  --btn-bg: #ffb238;
-  --btn-text: #2a0e00;
-  --btn-hover-bg: #ffe0a8;
-  --btn-hover-text: #2a0e00;
-  --chip-bg: #3d1a0d;
-  --chip-text: #fff2e3;
-  --chip-active-bg: #ffb238;
-  --chip-active-text: #2a0e00;
-  --badge-bg: #5a2410;
-  --badge-text: #fff2e3;
-  --input-bg: #1a0904;
-  --input-text: #fff2e3;
-  --placeholder: #f2c9a6;
-  --focus: #9ef0a0;
-  --error: #ffb3a1;
-  --error-bg: #4a1208;
-  --error-border: #ffb3a1;
-  --mark-bg: #ffb238;
-  --mark-text: #2a0e00;
-  color-scheme: dark;
 }
 
 :root {
