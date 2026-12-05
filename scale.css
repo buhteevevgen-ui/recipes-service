@@ -1,0 +1,21 @@
+/* Блок пересчёта по весу (T-10). Цвета и рамки — только переменные темы. */
+.scale {
+  margin: 0 var(--px) 16px;
+  padding: 14px 16px;
+  background: var(--surface);
+  box-shadow: var(--frame), var(--drop);
+}
+.scale-base { margin: 0 0 12px; color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }
+.scale-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 12px; }
+.scale .field { flex: 1 1 140px; max-width: 220px; }
+.scale .btn { margin-bottom: var(--px); }
+.scale-msg[hidden] { display: none; }
+.scale-warn {
+  margin: 12px var(--px) 0;
+  padding: 8px 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 15px;
+  box-shadow: var(--frame);
+}
+.scale-skip { color: var(--muted); font-size: 14px; }
