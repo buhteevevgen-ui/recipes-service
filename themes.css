@@ -1,0 +1,234 @@
+/* Темы T-17: «Классика» (светлое «жидкое стекло» в духе aij.ru) и огни в «Жаре».
+   Загружается после style.css, bbq.css и scale.css. Цвета из переменных темы, кроме декора (свечение, искры, пятна фона). */
+
+/* ---------- Классика ---------- */
+:root[data-theme="classic"] {
+  --pixel: var(--body);
+  --frame: 0 0 0 1px var(--border);
+  --frame-strong: 0 0 0 1px var(--border-strong);
+  --frame-error: 0 0 0 2px var(--error-border);
+  --drop: 0 10px 30px rgba(60, 50, 140, 0.12);
+}
+
+/* Мягкие пятна фона: лаванда и мята */
+[data-theme="classic"] body::before {
+  content: '';
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60vmax 50vmax at 8% -5%, rgba(165, 140, 255, 0.35), transparent 60%),
+    radial-gradient(55vmax 45vmax at 100% 25%, rgba(90, 215, 195, 0.35), transparent 60%),
+    radial-gradient(50vmax 40vmax at 30% 110%, rgba(150, 170, 255, 0.35), transparent 60%);
+}
+
+/* «Стекло»: полупрозрачные карточки с размытием; без поддержки размытия остаются плотные */
+[data-theme="classic"] .search { background: rgba(238, 241, 251, 0.92); }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  :root[data-theme="classic"] {
+    --surface: rgba(255, 255, 255, 0.74);
+    --surface-2: rgba(236, 232, 252, 0.6);
+    --chip-bg: rgba(255, 255, 255, 0.74);
+  }
+  [data-theme="classic"] .item a,
+  [data-theme="classic"] .state,
+  [data-theme="classic"] .ingredients,
+  [data-theme="classic"] .steps,
+  [data-theme="classic"] .notes,
+  [data-theme="classic"] .summary,
+  [data-theme="classic"] .stage,
+  [data-theme="classic"] .scale,
+  [data-theme="classic"] .section,
+  [data-theme="classic"] .themes button,
+  [data-theme="classic"] .themes legend {
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    backdrop-filter: blur(18px) saturate(1.5);
+  }
+  [data-theme="classic"] .search {
+    background: rgba(238, 241, 251, 0.78);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+}
+
+/* Шрифты: обычный вместо пиксельного */
+[data-theme="classic"] .brand { font: 700 20px/1.3 var(--body); letter-spacing: -0.01em; }
+[data-theme="classic"] .recipe h2 { font: 700 22px/1.3 var(--body); }
+[data-theme="classic"] .notes strong { font: 700 16px/1.5 var(--body); }
+[data-theme="classic"] .steps .num { font: 700 15px/1.7 var(--body); }
+[data-theme="classic"] .facts dt { font: 600 13px/1.5 var(--body); }
+[data-theme="classic"] .field label,
+[data-theme="classic"] .label { font: 600 14px/1.5 var(--body); }
+[data-theme="classic"] .eyebrow a { font: 600 13px/1.5 var(--body); text-decoration-thickness: 1px; }
+[data-theme="classic"] .themes legend { font: 600 13px/1.5 var(--body); padding: 2px 10px; border-radius: 999px; }
+[data-theme="classic"] .tips li::before { font: 700 12px/20px var(--body); border-radius: 50%; }
+
+/* Пиксельные иконки убираем, логотип — мягкий градиентный круг */
+[data-theme="classic"] .recipe h2::before,
+[data-theme="classic"] .summary h2::before,
+[data-theme="classic"] .notes strong::before,
+[data-theme="classic"] .search::before { display: none; }
+[data-theme="classic"] .brand::before {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #7a5cff, #2fcdb4);
+  -webkit-mask: none;
+  mask: none;
+}
+[data-theme="classic"] .search input { padding-left: 20px; border-radius: 999px; }
+[data-theme="classic"] .ingredients li::before {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #7a5cff, #2fcdb4);
+}
+
+/* Скругления */
+[data-theme="classic"] .item a,
+[data-theme="classic"] .state,
+[data-theme="classic"] .ingredients,
+[data-theme="classic"] .steps,
+[data-theme="classic"] .notes,
+[data-theme="classic"] .summary,
+[data-theme="classic"] .stage,
+[data-theme="classic"] .scale { border-radius: 20px; }
+[data-theme="classic"] .facts > div,
+[data-theme="classic"] .scale-warn,
+[data-theme="classic"] .error-msg { border-radius: 12px; }
+[data-theme="classic"] .input,
+[data-theme="classic"] .field input { border-radius: 14px; }
+[data-theme="classic"] .stage .chip { border-radius: 999px; padding: 2px 12px; }
+[data-theme="classic"] code { border-radius: 6px; }
+[data-theme="classic"] mark { border-radius: 4px; }
+
+/* Кнопки и чипы */
+[data-theme="classic"] .btn,
+[data-theme="classic"] .back {
+  border-radius: 999px;
+  font: 600 14px/1.4 var(--body);
+  box-shadow: 0 4px 14px rgba(74, 53, 201, 0.3);
+}
+[data-theme="classic"] .themes button,
+[data-theme="classic"] .section {
+  border-radius: 999px;
+  font: 600 14px/1.4 var(--body);
+  box-shadow: 0 0 0 1px var(--border-strong), 0 2px 8px rgba(60, 50, 140, 0.1);
+  text-decoration: none;
+}
+[data-theme="classic"] .themes button:hover,
+[data-theme="classic"] .section:hover {
+  background: #ffffff;
+  color: var(--text);
+  text-decoration: none;
+}
+[data-theme="classic"] .themes button[aria-pressed="true"],
+[data-theme="classic"] .section[aria-current="page"] {
+  background: var(--chip-active-bg);
+  color: var(--chip-active-text);
+  text-decoration: none;
+}
+[data-theme="classic"] .themes button[aria-pressed="true"]::before,
+[data-theme="classic"] .section[aria-current="page"]::before { content: none; }
+
+/* Разделители и наведение */
+[data-theme="classic"] .ingredients li + li,
+[data-theme="classic"] .steps li + li { border-top: 1px solid var(--border); }
+[data-theme="classic"] .tips { border-top: 1px solid var(--border); }
+[data-theme="classic"] .item a { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+[data-theme="classic"] .item a:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--frame), 0 14px 36px rgba(60, 50, 140, 0.18);
+}
+[data-theme="classic"] .item a:hover h2 { text-decoration: none; }
+
+@media (max-width: 480px) {
+  [data-theme="classic"] .brand { font-size: 18px; }
+}
+
+/* ---------- Жар: огни ---------- */
+/* Свечение и языки пламени снизу экрана лежат позади содержимого; альфа подобрана так,
+   чтобы мутед-текст на фоне оставался не ниже 4,5:1. */
+[data-theme="ember"] body::before {
+  content: '';
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  height: 60vh;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(90% 100% at 50% 100%, rgba(255, 110, 20, 0.22), rgba(194, 86, 28, 0.1) 45%, transparent 75%);
+  animation: ember-glow 3.4s ease-in-out infinite alternate;
+}
+[data-theme="ember"] body::after {
+  content: '';
+  position: fixed;
+  left: -6%; right: -6%; bottom: -6vh;
+  height: 42vh;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 9% 80% at 6% 100%, rgba(255, 150, 40, 0.22), transparent 70%),
+    radial-gradient(ellipse 8% 95% at 18% 100%, rgba(255, 130, 30, 0.22), transparent 70%),
+    radial-gradient(ellipse 9% 70% at 30% 100%, rgba(255, 160, 50, 0.22), transparent 70%),
+    radial-gradient(ellipse 8% 100% at 42% 100%, rgba(255, 130, 30, 0.22), transparent 70%),
+    radial-gradient(ellipse 9% 75% at 54% 100%, rgba(255, 150, 40, 0.22), transparent 70%),
+    radial-gradient(ellipse 8% 95% at 66% 100%, rgba(255, 130, 30, 0.22), transparent 70%),
+    radial-gradient(ellipse 9% 80% at 78% 100%, rgba(255, 160, 50, 0.22), transparent 70%),
+    radial-gradient(ellipse 8% 90% at 90% 100%, rgba(255, 140, 35, 0.22), transparent 70%);
+  transform-origin: 50% 100%;
+  animation: flame-flicker 1.7s ease-in-out infinite alternate;
+}
+@keyframes ember-glow {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
+@keyframes flame-flicker {
+  0% { transform: scaleY(0.88); opacity: 0.8; }
+  50% { transform: scaleY(1.06); opacity: 1; }
+  100% { transform: scaleY(0.94) scaleX(1.03); opacity: 0.85; }
+}
+
+/* Искры: спаны создаёт theme.js, показываются только в «Жаре» */
+.embers {
+  display: none;
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+[data-theme="ember"] .embers { display: block; }
+.embers i {
+  position: absolute;
+  bottom: -12px;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe3a0 0%, #ff9a2e 45%, rgba(255, 90, 10, 0) 72%);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: ember-rise var(--d) linear var(--delay) infinite;
+}
+@keyframes ember-rise {
+  0% { transform: translate(0, 0) scale(1); opacity: 0; }
+  10% { opacity: 0.9; }
+  60% { opacity: 0.6; }
+  100% { transform: translate(var(--dx), -108vh) scale(0.35); opacity: 0; }
+}
+
+/* Логотип мерцает, карточки при наведении разгораются */
+[data-theme="ember"] .brand {
+  text-shadow: 0 0 10px rgba(255, 150, 40, 0.5);
+  animation: ember-flicker 2.2s ease-in-out infinite alternate;
+}
+[data-theme="ember"] .brand::before { filter: drop-shadow(0 0 6px rgba(255, 150, 40, 0.9)); }
+@keyframes ember-flicker {
+  0% { text-shadow: 0 0 6px rgba(255, 150, 40, 0.35), 0 0 14px rgba(255, 100, 20, 0.2); }
+  40% { text-shadow: 0 0 12px rgba(255, 170, 60, 0.7), 0 0 26px rgba(255, 110, 20, 0.45); }
+  100% { text-shadow: 0 0 8px rgba(255, 150, 40, 0.45), 0 0 18px rgba(255, 100, 20, 0.3); }
+}
+[data-theme="ember"] .item a:hover { box-shadow: var(--frame), var(--drop), 0 0 22px rgba(255, 140, 40, 0.4); }
+
+@media (prefers-reduced-motion: reduce) {
+  .embers { display: none !important; }
+}
