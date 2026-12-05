@@ -31,29 +31,54 @@
       btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-theme-set') === name ? 'true' : 'false');
     }
   }
-  // Искры для «Жара»: декор, скрыт от скринридеров; в других темах не показывается (CSS)
-  function addEmbers() {
-    if (document.querySelector('.embers') || !document.body) return;
-    var box = document.createElement('div');
-    box.className = 'embers';
-    box.setAttribute('aria-hidden', 'true');
-    for (var i = 0; i < 22; i++) {
+
+  function node(tag, cls) {
+    var e = document.createElement(tag);
+    e.className = cls;
+    return e;
+  }
+  // Два кадра пиксельного пламени: поочередно показываются через CSS
+  function addFrames(parent) {
+    parent.appendChild(node('i', 'pf fa'));
+    parent.appendChild(node('i', 'pf fb'));
+  }
+  // Огни «Жара»: декор, скрыт от скринридеров; в других темах не показывается (CSS).
+  // Пламя по краям экрана, пиксельные искры по всему экрану и ряд пламени в конце страницы.
+  function addFire() {
+    if (document.querySelector('.fire') || !document.body) return;
+    var fire = node('div', 'fire');
+    fire.setAttribute('aria-hidden', 'true');
+    var left = node('div', 'fire-side fire-left');
+    var right = node('div', 'fire-side fire-right');
+    addFrames(left);
+    addFrames(right);
+    var embers = node('div', 'embers');
+    var colors = ['#ffc933', '#ff7a1a', '#fff3b0', '#ff7a1a'];
+    for (var i = 0; i < 30; i++) {
       var e = document.createElement('i');
       e.style.setProperty('--x', (Math.random() * 100).toFixed(1) + '%');
-      e.style.setProperty('--s', (3 + Math.random() * 5).toFixed(1) + 'px');
-      e.style.setProperty('--d', (7 + Math.random() * 8).toFixed(1) + 's');
+      e.style.setProperty('--s', (Math.random() < 0.6 ? 4 : 6) + 'px');
+      e.style.setProperty('--d', (6 + Math.random() * 7).toFixed(1) + 's');
       e.style.setProperty('--delay', (-Math.random() * 12).toFixed(1) + 's');
-      e.style.setProperty('--dx', (Math.random() * 120 - 60).toFixed(0) + 'px');
-      box.appendChild(e);
+      e.style.setProperty('--dx', Math.round(Math.random() * 120 - 60) + 'px');
+      e.style.setProperty('--c', colors[i % colors.length]);
+      embers.appendChild(e);
     }
-    document.body.insertBefore(box, document.body.firstChild);
+    fire.appendChild(left);
+    fire.appendChild(right);
+    fire.appendChild(embers);
+    document.body.insertBefore(fire, document.body.firstChild);
+    var floor = node('div', 'fire-floor');
+    floor.setAttribute('aria-hidden', 'true');
+    addFrames(floor);
+    document.body.appendChild(floor);
   }
 
   apply(initial());
 
   document.addEventListener('DOMContentLoaded', function () {
     apply(root.getAttribute('data-theme'));
-    addEmbers();
+    addFire();
     document.addEventListener('click', function (ev) {
       var t = ev.target && ev.target.closest ? ev.target.closest('[data-theme-set]') : null;
       if (!t) return;
