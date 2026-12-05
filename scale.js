@@ -1,5 +1,6 @@
-// Пересчёт ингредиентов по весу основного продукта (T-10).
-// Не меняет app.js: после отрисовки страницы рецепта добавляет блок «Пересчёт» и подменяет текст пунктов списка.
+// Пересчёт ингредиентов и количеств в тексте по весу основного продукта (T-10).
+// Не меняет app.js: после отрисовки страницы рецепта добавляет блок «Пересчёт»,
+// подменяет текст пунктов списков, шагов и заметок.
 (function () {
   'use strict';
 
@@ -7,11 +8,6 @@
   var MAX_KG = 20;
   var WEIGHT = { 'г': 0.001, 'кг': 1 };
   var BIG = { 'г': 'кг', 'мл': 'л' };
-
-  var app = document.getElementById('app');
-  if (!app || !window.MutationObserver) return;
-  var recipes = null;
-  var loading = false;
 
   function isNum(v) { return typeof v === 'number' && isFinite(v); }
   function has(obj, key) { return Object.prototype.hasOwnProperty.call(obj, key); }
@@ -46,6 +42,40 @@
     return { q: a.n + '–' + b.n, u: b.u };
   }
 
+  // ---------- Количества внутри текста (шаги, заметки, «Вариант») ----------
+  // Пересчитываются только г, мл, л, ст. л., ч. л., «рассчитан на N кг» и «N–M порций».
+  // Время, температуры, размеры (см, мм, мкм) и справочные фразы вроде «с исходной на 2,5–2,7 кг» не трогаются.
+  var NUM = '(\\d+(?:[.,]\\d+)?)';
+  var AMOUNT_RE = new RegExp(NUM + '(?:\\s*[–-]\\s*' + NUM + ')?\\s+(г|мл|л|ст\\. л\\.|ч\\. л\\.)(?![\\p{L}])', 'gu');
+  var KG_RE = new RegExp('(рассчитан[а-я]*\\s+на\\s+)' + NUM + '(\\s+кг)(?![\\p{L}])', 'gu');
+  var PORTION_RE = new RegExp('(\\d+)(?:\\s*[–-]\\s*(\\d+))?(\\s+)(порци[яий])', 'gu');
+
+  function pnum(s) { return parseFloat(String(s).replace(',', '.')); }
+  function plural(n, one, few, many) {
+    var m10 = n % 10, m100 = n % 100;
+    if (m10 === 1 && m100 !== 11) return one;
+    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+    return many;
+  }
+
+  function scaleText(s, k) {
+    if (Math.abs(k - 1) < 1e-9) return s;
+    return String(s)
+      .replace(KG_RE, function (m, pre, a, post) {
+        return pre + scaleQty(pnum(a), undefined, 'кг', k).q + post;
+      })
+      .replace(AMOUNT_RE, function (m, a, b, unit) {
+        var r = scaleQty(pnum(a), b ? pnum(b) : undefined, unit, k);
+        return r.q + ' ' + r.u;
+      })
+      .replace(PORTION_RE, function (m, a, b, sp) {
+        var lo = Math.max(1, Math.round(pnum(a) * k));
+        var hi = b ? Math.max(lo, Math.round(pnum(b) * k)) : lo;
+        var last = b ? hi : lo;
+        return (b && hi !== lo ? lo + '–' + hi : String(lo)) + sp + plural(last, 'порция', 'порции', 'порций');
+      });
+  }
+
   // Та же сборка текста, что ingText в app.js, но с пересчитанным количеством
   function itemText(x, k) {
     var unit = typeof x.unit === 'string' ? x.unit : '';
@@ -61,7 +91,7 @@
     }
     if (unit) q += (q ? ' ' : '') + unit;
     if (q) parts.push(q);
-    if (typeof x.note === 'string' && x.note) parts.push(x.note);
+    if (typeof x.note === 'string' && x.note) parts.push(scaleText(x.note, k));
     if (x.optional === true) parts.push('по желанию');
     var item = (typeof x.item === 'string' || typeof x.item === 'number') ? String(x.item) : '';
     return item + (parts.length ? (item ? ' — ' : '') + parts.join(', ') : '');
@@ -89,6 +119,13 @@
     return v >= MIN_KG && v <= MAX_KG ? v : null;
   }
 
+  if (typeof window !== 'undefined' && window.__scaleTest) { window.__scaleTest.scaleText = scaleText; window.__scaleTest.itemText = itemText; return; }
+
+  var app = document.getElementById('app');
+  if (!app || !window.MutationObserver) return;
+  var recipes = null;
+  var loading = false;
+
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -101,6 +138,11 @@
       var s = x && typeof x === 'object' ? x.item : x;
       return /нитрит/i.test(String(s));
     });
+  }
+
+  function lastTextNode(e) {
+    var n = e.lastChild;
+    return n && n.nodeType === 3 ? n : null;
   }
 
   function enhance() {
@@ -125,6 +167,15 @@
       if (!targets[t].ul || targets[t].ul.children.length !== targets[t].items.length) return;
       targets[t].orig = [].map.call(targets[t].ul.children, function (li) { return li.textContent; });
     }
+
+    // Текстовые блоки: шаги, заметки, пояснение к маринаду, «Вариант»
+    var texts = [];
+    [].forEach.call(art.querySelectorAll('ol.steps > li > span:last-child, p.subnote, div.notes'), function (e) {
+      var node = lastTextNode(e);
+      if (!node) return;
+      var orig = node.nodeValue;
+      if (scaleText(orig, 2) !== orig) texts.push({ node: node, orig: orig });
+    });
 
     var baseKg = weightKg(base);
     var nitrite = !!marinade && hasNitrite(marinade);
@@ -173,6 +224,7 @@
           if (/\d/.test(tg.orig[i])) li.appendChild(el('span', 'scale-skip', ' (не пересчитано)'));
         }
       });
+      texts.forEach(function (tx) { tx.node.nodeValue = same ? tx.orig : scaleText(tx.orig, k); });
     }
     function show(text, isError) {
       msg.hidden = !text;
@@ -186,7 +238,7 @@
       var k = w / baseKg;
       apply(k);
       if (Math.abs(k - 1) < 1e-9) { show('', false); return; }
-      var text = 'Числа в шагах и заметках не пересчитаны; время и температуры не меняются.';
+      var text = 'Количества в шагах и заметках пересчитаны; время и температуры не меняются. Строки с пометкой «не пересчитано» проверьте вручную.';
       if (nitrite) text += ' Мясо должно быть полностью покрыто рассолом; нитритная соль считается пропорционально весу мяса.';
       show(text, false);
     }
