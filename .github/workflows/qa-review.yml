@@ -1,0 +1,219 @@
+name: Auto QA Review
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: read
+  models: read
+
+jobs:
+  qa:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Auto QA via GitHub Models
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          QA_MODEL: openai/gpt-4o-mini
+        run: |
+          python3 - << 'EOF'
+          import json, os, re, subprocess, urllib.error, urllib.request
+
+          MARKER = "<!-- auto-qa-review -->"
+          MODEL = os.environ.get("QA_MODEL", "openai/gpt-4o-mini")
+          REPO = os.environ["GITHUB_REPOSITORY"]
+          PR_NUM = os.environ["PR_NUMBER"]
+          PR_TITLE = os.environ.get("PR_TITLE", "")
+          PR_BODY = os.environ.get("PR_BODY") or ""
+          BASE_SHA = os.environ["BASE_SHA"]
+          HEAD_SHA = os.environ["HEAD_SHA"]
+          TOKEN = os.environ["GITHUB_TOKEN"]
+
+          # Лимиты символов с запасом под ~8 000 токенов на вход
+          MAX_DIFF = 12000
+          MAX_PR_BODY = 3000
+          MAX_ISSUE = 3000
+          MAX_DECISIONS = 2500
+
+          def gh_request(url, method="GET", payload=None):
+              headers = {
+                  "Authorization": f"Bearer {TOKEN}",
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+              }
+              data = None
+              if payload is not None:
+                  data = json.dumps(payload).encode("utf-8")
+                  headers["Content-Type"] = "application/json"
+              req = urllib.request.Request(url, data=data, headers=headers, method=method)
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  return json.loads(resp.read().decode("utf-8"))
+
+          def extract_issue_number(text):
+              m = re.search(r"(?:Связано с|Refs)\s+#(\d+)", text, re.IGNORECASE)
+              return m.group(1) if m else None
+
+          def extract_issue_sections(body):
+              wanted = ("Делать", "Не делать", "Проверки")
+              out = []
+              parts = re.split(r"(?m)^###\s+", body or "")
+              for p in parts[1:]:
+                  lines = p.splitlines()
+                  if not lines:
+                      continue
+                  heading = lines[0].strip()
+                  if any(heading.lower().startswith(w.lower()) for w in wanted):
+                      out.append("### " + heading + "\n" + "\n".join(lines[1:]).strip())
+              text = "\n\n".join(out).strip()
+              return text[:MAX_ISSUE]
+
+          def read_decisions_excerpt():
+              path = "docs/DECISIONS.md"
+              if not os.path.exists(path):
+                  return ""
+              with open(path, encoding="utf-8") as f:
+                  content = f.read()
+              idx = content.find("\n---")
+              tail = content[idx + 4:].strip() if idx != -1 else content
+              return tail[:MAX_DECISIONS]
+
+          def upsert_comment(body):
+              comments_url = f"https://api.github.com/repos/{REPO}/issues/{PR_NUM}/comments?per_page=100"
+              existing_id = None
+              try:
+                  comments = gh_request(comments_url)
+                  for c in comments:
+                      if MARKER in (c.get("body") or ""):
+                          existing_id = c["id"]
+                          break
+              except Exception:
+                  existing_id = None
+              if existing_id:
+                  gh_request(
+                      f"https://api.github.com/repos/{REPO}/issues/comments/{existing_id}",
+                      method="PATCH",
+                      payload={"body": body},
+                  )
+              else:
+                  gh_request(
+                      f"https://api.github.com/repos/{REPO}/issues/{PR_NUM}/comments",
+                      method="POST",
+                      payload={"body": body},
+                  )
+
+          diff_raw = subprocess.check_output(
+              ["git", "diff", f"{BASE_SHA}..{HEAD_SHA}"],
+              text=True,
+              errors="replace",
+          )
+          diff_truncated = len(diff_raw) > MAX_DIFF
+          diff_text = diff_raw[:MAX_DIFF]
+
+          issue_num = extract_issue_number(PR_BODY)
+          issue_excerpt = ""
+          if issue_num:
+              try:
+                  issue_data = gh_request(f"https://api.github.com/repos/{REPO}/issues/{issue_num}")
+                  issue_excerpt = extract_issue_sections(issue_data.get("body") or "")
+              except Exception:
+                  issue_excerpt = ""
+
+          decisions_excerpt = read_decisions_excerpt()
+
+          system_prompt = (
+              "Ты независимый QA-инженер репозитория recipes-service. "
+              "Проверь PR по diff, описанию PR, выжимке задания (issue) и выдержке DECISIONS.md. "
+              "Найди дефекты (Blocker/Major/Minor), проверь соответствие задаче, безопасность и контраст. "
+              "Отвечай на русском, коротко и по фактам. "
+              "Все браузерные и визуальные проверки обязательно пометь как: "
+              "«НЕ ПРОВЕРЕНО (статический аудит по diff)». "
+              "Если diff усечён, укажи это в разделе «НЕ ПРОВЕРЕНО»."
+          )
+
+          user_parts = [
+              f"PR #{PR_NUM}: {PR_TITLE}",
+              f"HEAD SHA: {HEAD_SHA}",
+              f"Описание PR:\n{PR_BODY[:MAX_PR_BODY]}",
+          ]
+          if issue_num and issue_excerpt:
+              user_parts.append(f"Связанный issue #{issue_num} (выжимка):\n{issue_excerpt}")
+          elif issue_num:
+              user_parts.append(f"Связанный issue #{issue_num}: разделы Делать/Не делать/Проверки не найдены.")
+          else:
+              user_parts.append("Связанный issue в теле PR не указан.")
+          if decisions_excerpt:
+              user_parts.append(f"Последние решения (docs/DECISIONS.md):\n{decisions_excerpt}")
+          trunc_note = " (УСЕЧЁН до 12 000 символов)" if diff_truncated else ""
+          user_parts.append(f"Diff{trunc_note}:\n```diff\n{diff_text}\n```")
+
+          req = urllib.request.Request(
+              "https://models.github.ai/inference/chat/completions",
+              data=json.dumps({
+                  "model": MODEL,
+                  "messages": [
+                      {"role": "system", "content": system_prompt},
+                      {"role": "user", "content": "\n\n".join(user_parts)},
+                  ],
+              }).encode("utf-8"),
+              headers={
+                  "Authorization": f"Bearer {TOKEN}",
+                  "Content-Type": "application/json",
+              },
+              method="POST",
+          )
+
+          short_sha = HEAD_SHA[:7]
+          try:
+              with urllib.request.urlopen(req, timeout=60) as resp:
+                  raw = resp.read().decode("utf-8", errors="replace")
+              parsed = json.loads(raw)
+              review = parsed["choices"][0]["message"]["content"].strip()
+              if not review:
+                  raise ValueError("пустой ответ модели")
+              notes = []
+              if diff_truncated:
+                  notes.append("- Diff усечён до 12 000 символов из-за лимита токенов.")
+              notes.append("- Браузерные и визуальные проверки: НЕ ПРОВЕРЕНО (статический аудит по diff).")
+              comment_body = (
+                  f"{MARKER}\n"
+                  f"## Отчёт QA (авто, SHA `{short_sha}`)\n\n"
+                  f"Модель: `{MODEL}` (GitHub Models).\n\n"
+                  f"{review}\n\n"
+                  f"### Ограничения авто-QA\n" + "\n".join(notes)
+              )
+          except urllib.error.HTTPError as e:
+              reasons = {
+                  403: "доступ запрещён (HTTP 403 — проверьте Settings → Models в репозитории)",
+                  410: "сервис GitHub Models недоступен/отключён (HTTP 410)",
+                  429: "превышен лимит запросов GitHub Models (HTTP 429)",
+              }
+              reason = reasons.get(e.code, f"ошибка API (HTTP {e.code})")
+              comment_body = (
+                  f"{MARKER}\n"
+                  f"## Отчёт QA (авто, SHA `{short_sha}`)\n\n"
+                  f"авто-QA недоступен: {reason}."
+              )
+          except Exception as e:
+              comment_body = (
+                  f"{MARKER}\n"
+                  f"## Отчёт QA (авто, SHA `{short_sha}`)\n\n"
+                  f"авто-QA недоступен: {type(e).__name__}."
+              )
+
+          upsert_comment(comment_body)
+          print(f"Auto-QA comment updated for PR #{PR_NUM} ({short_sha})")
+          EOF
