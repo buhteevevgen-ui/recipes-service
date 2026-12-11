@@ -1,6 +1,6 @@
-/* Темы T-17: «Классика» (белый и чёрный с коричневым и красным в духе барбекю), «Жар» с пиксельным огнём
+/* Темы T-17: «Классика» (современный светлый стиль в барбекю-палитре), «Жар» с пиксельным огнём
    снизу и переключатель тем в углу шапки. Загружается после style.css, bbq.css и scale.css.
-   Цвета «Классики» заданы здесь (со специфичностью выше, чем в style.css); огонь рисует fire.js. */
+   Цвета и форма «Классики» заданы здесь (со специфичностью выше, чем в style.css); огонь рисует fire.js. */
 
 /* ---------- Переключатель тем в шапке ---------- */
 .top { flex-wrap: nowrap; }
@@ -23,7 +23,8 @@
 .themes .theme-btn[aria-pressed="true"]::before { content: none; }
 .themes .theme-btn:hover { text-decoration: none; }
 
-/* ---------- Классика: барбекю ---------- */
+/* ---------- Классика: современный светлый стиль, барбекю-палитра ---------- */
+/* Без пикселей: тонкие рамки 1 px, мягкие тени, скругления, обычный регистр. */
 :root[data-theme="classic"] {
   --bg: #f6f1e9;
   --dots: transparent;
@@ -33,9 +34,9 @@
   --muted: #5a4a3f;
   --accent: #a8281c;
   --link: #a8281c;
-  --border: #d8c8b4;
-  --border-strong: #2b1d14;
-  --shadow: #d9c6ad;
+  --border: #e4d9c9;
+  --border-strong: #7a6857;
+  --shadow: rgba(43, 29, 20, 0.1);
   --btn-bg: #1a1512;
   --btn-text: #ffffff;
   --btn-hover-bg: #a8281c;
@@ -56,23 +57,13 @@
   --mark-bg: #f5c542;
   --mark-text: #1a1512;
   --pixel: var(--body);
-  --frame: 0 0 0 2px var(--border-strong);
-  --frame-strong: 0 0 0 2px var(--border-strong);
+  --frame: 0 0 0 1px var(--border);
+  --frame-strong: 0 0 0 1px var(--border-strong);
   --frame-error: 0 0 0 2px var(--error-border);
-  --drop: 4px 4px 0 2px var(--shadow);
+  --drop: 0 1px 2px rgba(43, 29, 20, 0.06), 0 8px 24px rgba(43, 29, 20, 0.08);
 }
 
-/* Полоса сверху: красная и тёмно-коричневая, как кромка меню в стейк-хаусе */
-[data-theme="classic"] body { position: relative; }
-[data-theme="classic"] body::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 8px;
-  background: linear-gradient(#a8281c 0 4px, #2b1d14 4px 8px);
-}
-
-/* Шрифты: плотный заглавный шрифт для заголовков и подписей вместо пиксельного */
+/* Шрифт: обычный регистр, средний и полужирный вес вместо капса и пикселей */
 [data-theme="classic"] .brand,
 [data-theme="classic"] .recipe h2,
 [data-theme="classic"] .notes strong,
@@ -84,21 +75,55 @@
 [data-theme="classic"] .label,
 [data-theme="classic"] .eyebrow a,
 [data-theme="classic"] .steps .num,
-[data-theme="classic"] .tips li::before {
+[data-theme="classic"] .tips li::before,
+[data-theme="classic"] .themes legend {
   font-family: var(--body);
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
 }
-[data-theme="classic"] .brand { font-size: 17px; }
-[data-theme="classic"] .recipe h2 { font-size: 16px; }
-[data-theme="classic"] .notes strong { font-size: 15px; }
-[data-theme="classic"] .steps .num { font-size: 15px; }
-[data-theme="classic"] .facts dt { font-size: 12px; }
-[data-theme="classic"] .recipe h1 { text-transform: uppercase; letter-spacing: 0.01em; font-weight: 800; }
-[data-theme="classic"] .item h2 { font-weight: 800; }
+[data-theme="classic"] .brand { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+[data-theme="classic"] .recipe h2 { font-size: 20px; font-weight: 700; line-height: 1.3; }
+[data-theme="classic"] .notes strong { font-size: 16px; font-weight: 700; line-height: 1.4; }
+[data-theme="classic"] .steps .num { font-size: 15px; font-weight: 700; line-height: 1.7; }
+[data-theme="classic"] .facts dt { font-size: 13px; line-height: 1.5; }
+[data-theme="classic"] .btn,
+[data-theme="classic"] .back,
+[data-theme="classic"] .section,
+[data-theme="classic"] .field label,
+[data-theme="classic"] .label,
+[data-theme="classic"] .eyebrow a { font-size: 14px; line-height: 1.4; }
+[data-theme="classic"] .recipe h1 { font-weight: 700; letter-spacing: -0.02em; text-transform: none; }
+[data-theme="classic"] .item h2 { font-weight: 700; }
 
-/* Лёгкое скругление и тёмные рамки с твёрдой тенью, без стекла и размытия */
+/* Пиксельные значки убраны: у логотипа красная точка, у заголовков значков нет, у поиска гладкая лупа */
+[data-theme="classic"] .brand::before {
+  -webkit-mask: none;
+  mask: none;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+[data-theme="classic"] .recipe h2::before,
+[data-theme="classic"] .recipe .summary h2::before,
+[data-theme="classic"] .notes strong::before { display: none; }
+[data-theme="classic"] .search::before {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Маркеры списков круглые, разделители тонкие вместо пунктира, маркеры ▶ убраны */
+[data-theme="classic"] .ingredients li::before { width: 6px; height: 6px; border-radius: 50%; }
+[data-theme="classic"] .ingredients li + li,
+[data-theme="classic"] .steps li + li { border-top: 1px solid var(--border); }
+[data-theme="classic"] .tips { border-top: 1px solid var(--border); }
+[data-theme="classic"] .summary h2 + .tips { border-top: 0; }
+[data-theme="classic"] .tips li::before { border-radius: 50%; font-size: 12px; font-weight: 700; }
+[data-theme="classic"] .section[aria-current="page"]::before { content: none; }
+[data-theme="classic"] .section:hover,
+[data-theme="classic"] .section[aria-current="page"] { text-decoration: none; }
+
+/* Скругления: карточки 14 px, кнопки и поля 10–12 px, разделы и чипы пилюлями */
 [data-theme="classic"] .item a,
 [data-theme="classic"] .state,
 [data-theme="classic"] .ingredients,
@@ -106,18 +131,32 @@
 [data-theme="classic"] .notes,
 [data-theme="classic"] .summary,
 [data-theme="classic"] .stage,
+[data-theme="classic"] .scale { border-radius: 14px; }
+[data-theme="classic"] .btn,
+[data-theme="classic"] .back,
+[data-theme="classic"] .field input,
+[data-theme="classic"] .input,
+[data-theme="classic"] .error-msg,
+[data-theme="classic"] .scale-warn,
+[data-theme="classic"] .facts > div { border-radius: 10px; }
+[data-theme="classic"] .search input,
+[data-theme="classic"] .themes button { border-radius: 12px; }
+[data-theme="classic"] .section,
+[data-theme="classic"] .stage .chip { border-radius: 999px; }
+[data-theme="classic"] code,
+[data-theme="classic"] mark { border-radius: 4px; }
+
+/* Тёмные кнопки без рамки, с лёгкой тенью */
+[data-theme="classic"] .btn,
+[data-theme="classic"] .back { box-shadow: 0 1px 2px rgba(43, 29, 20, 0.25); }
+
+/* Наведение: карточка получает контрастную рамку и тень; плавные переходы */
+[data-theme="classic"] .item a:hover { background: #ffffff; box-shadow: 0 0 0 1px var(--border-strong), var(--drop); }
+[data-theme="classic"] .item a,
 [data-theme="classic"] .btn,
 [data-theme="classic"] .back,
 [data-theme="classic"] .section,
-[data-theme="classic"] .themes button,
-[data-theme="classic"] .search input,
-[data-theme="classic"] .input,
-[data-theme="classic"] .field input,
-[data-theme="classic"] .error-msg { border-radius: 4px; }
-[data-theme="classic"] .facts > div { border-radius: 3px; }
-[data-theme="classic"] .stage .chip { border-radius: 3px; }
-[data-theme="classic"] .tips li::before { border-radius: 3px; }
-[data-theme="classic"] .item a:hover { background: #fbf6ee; }
+[data-theme="classic"] .themes button { transition: background-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease; }
 
 /* ---------- Жар: пиксельный огонь ---------- */
 /* Холст позади содержимого: огонь снизу экрана, искры летят вверх, на фоне мерцают огоньки.
