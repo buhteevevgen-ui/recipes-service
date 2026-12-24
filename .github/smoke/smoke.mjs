@@ -1,7 +1,7 @@
 // Smoke-проверка сайта рецептов в Chromium (Playwright).
 // В репозитории нет package.json: Playwright ставится в PW_DIR на время прогона (см. workflow).
 // Переменные: SMOKE_URL, SMOKE_MODE (local|live), SMOKE_COMMIT, SMOKE_ISSUE, SMOKE_REPO, GITHUB_TOKEN, PW_DIR, SMOKE_STRICT_NOTFOUND_H1.
-// Маршруты берутся из recipes.json: список, каждый раздел, каждый рецепт и два экрана «рецепта нет».
+// Маршруты берутся из data/ (index.json и файлы рецептов): список, каждый раздел, каждый рецепт и два экрана «рецепта нет».
 import { createRequire } from 'node:module';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -15,8 +15,8 @@ const LEGACY_MARKER = '<!-- smoke-report -->';
 const VIEWPORTS = [[320, 640], [390, 844], [768, 1024], [1280, 900]];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 const BASE_TITLE = 'Сервис рецептов';
-// Файлы сайта, которые сверяются с checkout в режиме live
-const SITE_FILES = ['index.html', 'style.css', 'bbq.css', 'app.js', 'recipes.json'];
+// Файлы сайта, которые сверяются с checkout в режиме live; файлы данных добавляются из data/index.json
+const SITE_FILES = ['index.html', 'style.css', 'bbq.css', 'app.js', 'scale.js', 'data.js'];
 // По умолчанию отсутствие h1 на экранах «рецепта нет» даёт предупреждение; SMOKE_STRICT_NOTFOUND_H1=1 делает его дефектом.
 const STRICT_NOTFOUND_H1 = env.SMOKE_STRICT_NOTFOUND_H1 === '1';
 
@@ -34,20 +34,25 @@ function normalizeBase(raw) {
 }
 
 const squash = (s) => String(s).replace(/\s+/g, ' ').trim();
-// Данные из recipes.json выводятся как текст: служебные символы разметки заменяются
+// Данные рецептов выводятся как текст: служебные символы разметки заменяются
 const esc = (s) => String(s).replace(/[&<>`|]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '`': '&#96;', '|': '&#124;' }[c]));
 const cell = (c) => (c.status === 'PASS' ? 'ПРОШЁЛ' : c.status === 'WARN' ? 'ПРЕДУПР.' : 'ДЕФЕКТ');
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
 async function loadData(base) {
-  const res = await fetch(new URL('recipes.json', base), { headers: { 'Cache-Control': 'no-cache' } });
-  if (!res.ok) throw new Error('recipes.json: HTTP ' + res.status);
-  const data = await res.json();
-  const recipes = Array.isArray(data) ? data : data.recipes || [];
-  const sections = Array.isArray(data) ? [] : data.sections || [];
-  if (!recipes.length) throw new Error('в recipes.json нет рецептов');
-  if (!sections.length) throw new Error('в recipes.json нет разделов');
-  return { recipes, sections };
+  const getJson = async (p) => {
+    const res = await fetch(new URL(p, base), { headers: { 'Cache-Control': 'no-cache' } });
+    if (!res.ok) throw new Error(p + ': HTTP ' + res.status);
+    return res.json();
+  };
+  const index = await getJson('data/index.json');
+  const items = Array.isArray(index.recipes) ? index.recipes : [];
+  const recipes = await Promise.all(items.map((it) => getJson('data/' + it.file)));
+  const sections = Array.isArray(index.sections) ? index.sections : [];
+  if (!recipes.length) throw new Error('в data/index.json нет рецептов');
+  if (!sections.length) throw new Error('в data/index.json нет разделов');
+  const files = ['data/index.json'].concat(items.map((it) => 'data/' + it.file));
+  return { recipes, sections, files };
 }
 
 function buildRoutes(recipes, sections) {
@@ -85,7 +90,7 @@ async function openRoute(ctx, base, hash) {
     hscroll: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     sw: document.documentElement.scrollWidth,
     cw: document.documentElement.clientWidth,
-    loadError: /Не удалось загрузить recipes\.json/.test(document.body.textContent),
+    loadError: /Не удалось загрузить рецепты/.test(document.body.textContent),
     count: (document.getElementById('count') || {}).textContent || '',
     nav: [...document.querySelectorAll('nav.sections a.section')].map((a) => ({
       href: a.getAttribute('href'),
@@ -121,9 +126,9 @@ function checkCounters(info, recipes, sections) {
 }
 
 // Сверка файлов, которые отдаёт сайт, с файлами checkout того же коммита (только режим live)
-async function checkVersion(base) {
+async function checkVersion(base, dataFiles) {
   const files = [];
-  for (const f of SITE_FILES) {
+  for (const f of SITE_FILES.concat(dataFiles || [])) {
     let local;
     try {
       local = readFileSync(path.join(process.cwd(), f));
@@ -148,7 +153,7 @@ async function checkVersion(base) {
 
 async function run() {
   const base = normalizeBase(env.SMOKE_URL);
-  const { recipes, sections } = await loadData(base);
+  const { recipes, sections, files: dataFiles } = await loadData(base);
   const routes = buildRoutes(recipes, sections);
   const browser = await chromium.launch();
   const out = { base, browser: 'Chromium ' + browser.version(), routes: [], search: [], counters: [], fonts: [], notes: [], defects: [], version: null };
@@ -177,7 +182,7 @@ async function run() {
       const bad = (cond, msg) => (cond ? { status: 'FAIL', msg } : { status: 'PASS', msg: '' });
       const load = all.some((i) => i.loadError);
       const emptyTitle = all.some((i) => !squash(i.title));
-      r.checks.title = bad(load || emptyTitle, load ? 'не удалось загрузить recipes.json' : 'пустой document.title');
+      r.checks.title = bad(load || emptyTitle, load ? 'не удалось загрузить рецепты' : 'пустой document.title');
       const h1s = [...new Set(all.map((i) => i.h1))];
       if (r.kind === 'page') {
         r.checks.h1 = bad(h1s.some((n) => n !== 1), `h1: ${h1s.join('/')} вместо 1`);
@@ -261,7 +266,7 @@ async function run() {
     } finally {
       await ctx.close();
     }
-    if (MODE === 'live') out.version = await checkVersion(base);
+    if (MODE === 'live') out.version = await checkVersion(base, dataFiles);
     out.routes = routes;
   } finally {
     await browser.close();
