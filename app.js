@@ -1,4 +1,4 @@
-// Сервис рецептов — статическая страница. Данные берутся из recipes.json.
+// Сервис рецептов — статическая страница. Данные берутся из data/ (загрузка — в data.js).
 (function () {
   'use strict';
 
@@ -247,16 +247,15 @@
     renderList();
   }
 
-  fetch('recipes.json', { cache: 'no-cache' })
-    .then(function (res) { if (!res.ok) throw new Error(res.status); return res.json(); })
+  window.RecipesData.load()
     .then(function (data) {
-      recipes = Array.isArray(data) ? data : (data.recipes || []);
-      sections = data.sections || [];
+      recipes = data.recipes;
+      sections = data.sections;
       countEl.textContent = recipes.length + ' ' + plural(recipes.length, 'рецепт', 'рецепта', 'рецептов');
       window.addEventListener('hashchange', route);
       route();
     })
     .catch(function () {
-      app.innerHTML = '<p class="state">Не удалось загрузить recipes.json. Откройте сайт по ссылке GitHub Pages, а не как файл с диска.</p>';
+      app.innerHTML = '<p class="state">Не удалось загрузить рецепты. Откройте сайт по ссылке GitHub Pages, а не как файл с диска.</p>';
     });
 })();
