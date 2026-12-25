@@ -159,11 +159,12 @@
 [data-theme="classic"] .themes button { transition: background-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease; }
 
 /* ---------- Жар: пиксельный огонь ---------- */
-/* Холст позади содержимого: огонь снизу экрана, искры летят вверх, на фоне мерцают огоньки.
-   Холст прижат к низу окна (bottom: 0); высоту в пикселях задаёт fire.js по размеру картинки,
-   чтобы огонь не растягивался, когда на телефоне сворачиваются панели браузера.
-   Между карточками и полями текст может оказаться над огнём, поэтому низ огня полупрозрачный,
-   а у body внизу есть запас под последнюю строку. */
+/* Два холста позади содержимого (fire.js): фоновый .fire-canvas (fixed, на весь экран, только мерцающие
+   огоньки) и огонь .fire-end (absolute в самом низу body: пламя и искры, видны, когда страница
+   доскролена до конца). Огонь не fixed: на iPhone с Safari 26 фиксированные элементы сдвигаются
+   вместе с плавающей нижней панелью, а обычное содержимое заходит под неё. У body внизу запас 150 px
+   под огонь, чтобы последняя строка не лежала на пламени; внизу экрана остаётся мягкое
+   свечение (body::before). */
 .fire-canvas {
   display: none;
   position: fixed;
@@ -174,8 +175,19 @@
   image-rendering: crisp-edges;
   image-rendering: pixelated;
 }
-[data-theme="ember"] .fire-canvas { display: block; }
-[data-theme="ember"] body { position: relative; padding-bottom: 104px; }
+.fire-end {
+  display: none;
+  position: absolute;
+  left: 0; bottom: 0;
+  width: 100%;
+  z-index: -1;
+  pointer-events: none;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+[data-theme="ember"] .fire-canvas,
+[data-theme="ember"] .fire-end { display: block; }
+[data-theme="ember"] body { position: relative; padding-bottom: 150px; }
 
 /* Тёплое свечение снизу экрана; альфа подобрана так, чтобы мутед-текст оставался не ниже 4,5:1 */
 [data-theme="ember"] body::before {
