@@ -15,60 +15,192 @@
     {
       "id": "party",
       "title": "На компанию"
+    },
+    {
+      "id": "sauces",
+      "title": "Соусы"
     }
+  ],
+  "topics": [
+    {
+      "id": "chicken",
+      "title": "Курица"
+    },
+    {
+      "id": "poultry",
+      "title": "Индейка и утка"
+    },
+    {
+      "id": "beef",
+      "title": "Говядина"
+    },
+    {
+      "id": "pork",
+      "title": "Свинина"
+    },
+    {
+      "id": "lamb",
+      "title": "Баранина"
+    },
+    {
+      "id": "seafood",
+      "title": "Морепродукты"
+    },
+    {
+      "id": "snacks",
+      "title": "К пиву и закуски"
+    },
+    {
+      "id": "pasta",
+      "title": "Паста и гарниры"
+    }
+  ],
+  "synonyms": [
+    [
+      "курица",
+      "кура",
+      "курочка",
+      "цыплёнок"
+    ],
+    [
+      "индейка",
+      "индюшка"
+    ],
+    [
+      "утка",
+      "утиный"
+    ],
+    [
+      "говядина",
+      "телятина"
+    ],
+    [
+      "острый",
+      "чили",
+      "кайен",
+      "халапеньо"
+    ],
+    [
+      "коптить",
+      "копчение",
+      "смокер",
+      "коптильня"
+    ],
+    [
+      "гриль",
+      "мангал",
+      "барбекю",
+      "bbq"
+    ],
+    [
+      "паста",
+      "макароны",
+      "орзо"
+    ],
+    [
+      "бекон",
+      "грудинка"
+    ]
   ],
   "recipes": [
     {
       "id": 1,
-      "file": "recipes/1.json"
+      "file": "recipes/1.json",
+      "topics": [
+        "pasta"
+      ]
     },
     {
       "id": 2,
-      "file": "recipes/2.json"
+      "file": "recipes/2.json",
+      "topics": [
+        "poultry"
+      ]
     },
     {
       "id": 3,
-      "file": "recipes/3.json"
+      "file": "recipes/3.json",
+      "topics": [
+        "pork"
+      ]
     },
     {
       "id": 4,
-      "file": "recipes/4.json"
+      "file": "recipes/4.json",
+      "topics": [
+        "beef"
+      ]
     },
     {
       "id": 5,
-      "file": "recipes/5.json"
+      "file": "recipes/5.json",
+      "topics": [
+        "chicken",
+        "snacks"
+      ]
     },
     {
       "id": 6,
-      "file": "recipes/6.json"
+      "file": "recipes/6.json",
+      "topics": [
+        "beef"
+      ]
     },
     {
       "id": 7,
-      "file": "recipes/7.json"
+      "file": "recipes/7.json",
+      "topics": [
+        "poultry"
+      ]
     },
     {
       "id": 8,
-      "file": "recipes/8.json"
+      "file": "recipes/8.json",
+      "topics": [
+        "beef"
+      ]
     },
     {
       "id": 9,
-      "file": "recipes/9.json"
+      "file": "recipes/9.json",
+      "topics": [
+        "chicken"
+      ]
     },
     {
       "id": 10,
-      "file": "recipes/10.json"
+      "file": "recipes/10.json",
+      "topics": [
+        "seafood",
+        "snacks"
+      ]
     },
     {
       "id": 11,
-      "file": "recipes/11.json"
+      "file": "recipes/11.json",
+      "topics": [
+        "pork",
+        "snacks"
+      ]
     },
     {
       "id": 12,
-      "file": "recipes/12.json"
+      "file": "recipes/12.json",
+      "topics": [
+        "pork"
+      ]
     },
     {
       "id": 13,
-      "file": "recipes/13.json"
+      "file": "recipes/13.json",
+      "topics": [
+        "chicken",
+        "snacks"
+      ]
+    },
+    {
+      "id": 14,
+      "file": "recipes/14.json"
     }
   ]
 }

@@ -3,14 +3,19 @@
   'use strict';
 
   // Те же правила поиска, что в recipes.py
-  var WEIGHTS = { title: 5, tags: 3, ingredients: 2, steps: 1, notes: 1, bbq: 1 };
+  var WEIGHTS = { title: 5, topics: 3, ingredients: 2, steps: 1, notes: 1, bbq: 1 };
   var STEM_LEN = 5;
 
   var app = document.getElementById('app');
   var countEl = document.getElementById('count');
   var recipes = [];
   var sections = [];
-  var state = { q: '', section: '' };
+  var topics = [];
+  var recipeTopics = {};
+  var synonyms = {};
+  var vocab = [];
+  var wordCache = {};
+  var state = { q: '', section: '', topic: '' };
 
   function normalize(text) {
     var words = String(text || '').toLowerCase().replace(/ё/g, 'е').match(/[\p{L}\p{N}]+/gu) || [];
@@ -21,6 +26,60 @@
     if (stem.length < 3 || word.length < 3) return word.indexOf(stem) === 0;
     var n = Math.max(3, Math.min(word.length, stem.length) - 1);
     return word.slice(0, n) === stem.slice(0, n);
+  }
+  // Синонимы сравниваются по основе целиком (у коротких слов — по началу), чтобы «паста» не находила «пастрами»
+  function same(word, stem) {
+    return word === stem || (stem.length < STEM_LEN && word.indexOf(stem) === 0);
+  }
+  // Опечатка в одну букву: замена, пропуск, лишняя буква или две соседние буквы наоборот
+  function near(a, b) {
+    if (a === b) return true;
+    if (a.length !== b.length) {
+      if (Math.abs(a.length - b.length) > 1) return false;
+      var s = a.length < b.length ? a : b, l = a.length < b.length ? b : a;
+      for (var k = 0; k < l.length; k++) if (l.slice(0, k) + l.slice(k + 1) === s) return true;
+      return false;
+    }
+    var d = [];
+    for (var i = 0; i < a.length; i++) if (a.charAt(i) !== b.charAt(i)) d.push(i);
+    if (d.length === 1) return true;
+    return d.length === 2 && d[1] === d[0] + 1 && a.charAt(d[0]) === b.charAt(d[1]) && a.charAt(d[1]) === b.charAt(d[0]);
+  }
+  function editDistance(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var prev = [], i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var cur = [i], rowMin = i;
+      for (j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+        if (cur[j] < rowMin) rowMin = cur[j];
+      }
+      if (rowMin > max) return max + 1;
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  // Группы синонимов из data/index.json: [["курица", "кура"], ...] -> { основа: [основы остальных слов группы] }
+  function buildSynonyms(groups) {
+    var map = {};
+    (Array.isArray(groups) ? groups : []).forEach(function (g) {
+      if (!Array.isArray(g)) return;
+      var stems = g.map(function (w) { return normalize(w)[0]; }).filter(Boolean);
+      stems.forEach(function (s) {
+        map[s] = (map[s] || []).concat(stems.filter(function (o) { return o !== s; }));
+      });
+    });
+    return map;
+  }
+  function alternatives(stem) {
+    var alts = [];
+    for (var key in synonyms) {
+      if (same(key, stem) || same(stem, key)) {
+        synonyms[key].forEach(function (s) { if (s !== stem && alts.indexOf(s) === -1) alts.push(s); });
+      }
+    }
+    return alts;
   }
   // Ингредиент — строка или объект { item, qty, qty_max, unit, note, optional }.
   // Текст для показа и поиска: «item — qty[–qty_max] unit, note, по желанию»; строка возвращается как есть.
@@ -41,6 +100,7 @@
     return item + (parts.length ? (item ? ' — ' : '') + parts.join(', ') : '');
   }
   function fieldText(r, f) {
+    if (f === 'topics') return topicIdsOf(r).map(topicTitle).join(' ');
     if (f === 'bbq') {
       var b = r.bbq;
       if (!b) return '';
@@ -53,19 +113,56 @@
     if (f === 'ingredients' && Array.isArray(v)) return v.map(ingText).join(' ');
     return Array.isArray(v) ? v.join(' ') : String(v || '');
   }
+  function fieldWords(r, f) {
+    var key = r.id + '|' + f;
+    if (!wordCache[key]) wordCache[key] = normalize(fieldText(r, f));
+    return wordCache[key];
+  }
+  // Каждое слово запроса должно встретиться: по основе, по синониму или (если ничего нет) с опечаткой в одну букву
   function score(r, stems) {
     var total = 0;
     for (var i = 0; i < stems.length; i++) {
-      var found = 0;
-      for (var f in WEIGHTS) {
-        var words = normalize(fieldText(r, f));
-        var hits = words.filter(function (w) { return match(w, stems[i]); }).length;
-        found += hits * WEIGHTS[f];
+      var stem = stems[i], alts = alternatives(stem), found = 0, f, words;
+      for (f in WEIGHTS) {
+        words = fieldWords(r, f);
+        found += words.filter(function (w) { return match(w, stem) || alts.some(function (a) { return same(w, a); }); }).length * WEIGHTS[f];
       }
-      if (!found) return 0; // все слова запроса должны встретиться
+      if (!found && stem.length === STEM_LEN) {
+        for (f in WEIGHTS) {
+          words = fieldWords(r, f);
+          found += words.filter(function (w) { return w.length === STEM_LEN && near(w, stem); }).length * WEIGHTS[f];
+        }
+      }
+      if (!found) return 0;
       total += found;
     }
     return total;
+  }
+  // Подсказка при пустом результате: ближайшие слова из названий, тем и разделов (до 2 ошибок)
+  function suggestWords(q) {
+    var out = [];
+    (String(q).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).forEach(function (w) {
+      var n = w.replace(/ё/g, 'е');
+      if (n.length < 5) return;
+      var best = null, bestD = 3;
+      vocab.forEach(function (v) {
+        var d = editDistance(n, v.norm, 2);
+        if (d < bestD) { best = v; bestD = d; }
+      });
+      if (best && best.norm !== n && out.indexOf(best.show) === -1) out.push(best.show);
+    });
+    return out.slice(0, 3);
+  }
+  function buildVocab() {
+    var seen = {};
+    var texts = recipes.map(function (r) { return r.title; })
+      .concat(topics.map(function (t) { return t.title; }), sections.map(function (s) { return s.title; }));
+    texts.forEach(function (t) {
+      (String(t).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).forEach(function (w) {
+        var n = w.replace(/ё/g, 'е');
+        if (n.length >= 5 && !seen[n]) { seen[n] = true; vocab.push({ norm: n, show: w }); }
+      });
+    });
   }
 
   function esc(s) {
@@ -119,6 +216,26 @@
     var s = sections.filter(function (x) { return x.id === id; })[0];
     return s ? s.title : id;
   }
+  // Темы рецептов лежат в data/index.json (см. data.js)
+  function topicIdsOf(r) { return recipeTopics[String(r.id)] || []; }
+  function inTopic(r, id) { return !id || topicIdsOf(r).indexOf(id) !== -1; }
+  function topicTitle(id) {
+    var t = topics.filter(function (x) { return x.id === id; })[0];
+    return t ? t.title : id;
+  }
+  // Адрес списка: #/ , #/s/<раздел> , #/t/<тема> , #/s/<раздел>/t/<тема>
+  function listHref(section, topic) {
+    var h = '#/';
+    if (section) h += 's/' + encodeURIComponent(section);
+    if (topic) h += (section ? '/' : '') + 't/' + encodeURIComponent(topic);
+    return h;
+  }
+  function filterTitle() {
+    var parts = [];
+    if (state.section) parts.push(sectionTitle(state.section));
+    if (state.topic) parts.push(topicTitle(state.topic));
+    return parts.join(' · ');
+  }
 
   // ---------- Карточка «Кратко» (гриль и смокер) ----------
   // bbq.summary: [{label, value, note}] — крупные факты; bbq.tips: [строки] — важные фишки.
@@ -162,40 +279,70 @@
   }
 
   // ---------- Список ----------
+  // Числа у разделов считаются с учётом выбранной темы, у тем — с учётом выбранного раздела
   function renderList() {
-    setTitle(state.section ? sectionTitle(state.section) : '');
+    setTitle(filterTitle());
 
     var nav = '<nav class="sections" aria-label="Разделы">' +
       [{ id: '', title: 'Все' }].concat(sections).map(function (x) {
-        var n = recipes.filter(function (r) { return inSection(r, x.id); }).length;
-        return '<a class="section" href="' + (x.id ? '#/s/' + encodeURIComponent(x.id) : '#/') + '"' +
+        var n = recipes.filter(function (r) { return inSection(r, x.id) && inTopic(r, state.topic); }).length;
+        return '<a class="section" href="' + esc(listHref(x.id, state.topic)) + '"' +
           (state.section === x.id ? ' aria-current="page"' : '') + '>' + esc(x.title) + ' <span>' + n + '</span></a>';
       }).join('') + '</nav>';
 
+    // Темы без рецептов не показываются; выбранная тема остаётся, чтобы её можно было снять
+    var shownTopics = topics.map(function (t) {
+      return { t: t, n: recipes.filter(function (r) { return inSection(r, state.section) && inTopic(r, t.id); }).length };
+    }).filter(function (x) { return x.n > 0 || x.t.id === state.topic; });
+    var topicNav = shownTopics.length ? '<nav class="sections topics" aria-label="Темы">' +
+      shownTopics.map(function (x) {
+        var on = state.topic === x.t.id;
+        return '<a class="section topic" href="' + esc(listHref(state.section, on ? '' : x.t.id)) + '"' +
+          (on ? ' aria-current="true"' : '') + '>' + esc(x.t.title) + ' <span>' + x.n + '</span></a>';
+      }).join('') + '</nav>' : '';
+
     // Скрытый h1: единственный заголовок первого уровня на списке и в разделе
-    app.innerHTML = '<h1 class="visually-hidden">' + (state.section ? esc(sectionTitle(state.section)) : 'Рецепты') + '</h1>' + nav +
-      '<div class="search"><input id="q" type="search" placeholder="Название, ингредиент или тег" autocomplete="off" aria-label="Поиск рецептов" value="' + esc(state.q) + '"></div>' +
+    app.innerHTML = '<h1 class="visually-hidden">' + (filterTitle() ? esc(filterTitle()) : 'Рецепты') + '</h1>' + nav + topicNav +
+      '<div class="search"><input id="q" type="search" placeholder="Название, ингредиент или тема" autocomplete="off" aria-label="Поиск рецептов" value="' + esc(state.q) + '"></div>' +
       '<ul class="list" id="list"></ul>';
 
     var input = document.getElementById('q');
     input.addEventListener('input', function () { state.q = input.value; renderResults(); });
+    document.getElementById('list').addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[data-q]') : null;
+      if (!a) return;
+      e.preventDefault();
+      state.q = a.getAttribute('data-q');
+      input.value = state.q;
+      renderResults();
+    });
     renderResults();
   }
 
   function renderResults() {
     var stems = normalize(state.q);
     var list = recipes
-      .filter(function (r) { return inSection(r, state.section); })
+      .filter(function (r) { return inSection(r, state.section) && inTopic(r, state.topic); })
       .map(function (r) { return { r: r, s: stems.length ? score(r, stems) : 1 }; })
       .filter(function (x) { return x.s > 0; })
       .sort(function (a, b) { return b.s - a.s || a.r.title.localeCompare(b.r.title, 'ru'); });
 
     var el = document.getElementById('list');
     if (!list.length) {
-      var empty = !stems.length && state.section;
-      el.innerHTML = '<li class="state">' + (empty
-        ? 'В разделе «' + esc(sectionTitle(state.section)) + '» пока нет рецептов.'
-        : 'Ничего не нашлось. Попробуйте другое слово.') + '</li>';
+      var msg;
+      if (!stems.length && state.section && !state.topic) msg = 'В разделе «' + esc(sectionTitle(state.section)) + '» пока нет рецептов.';
+      else if (!stems.length && state.topic && !state.section) msg = 'В теме «' + esc(topicTitle(state.topic)) + '» пока нет рецептов.';
+      else if (!stems.length && (state.section || state.topic)) msg = 'С такими разделом и темой пока нет рецептов.';
+      else {
+        msg = 'Ничего не нашлось. Попробуйте другое слово.';
+        var hints = suggestWords(state.q);
+        if (hints.length) {
+          msg += ' Возможно, вы искали: ' + hints.map(function (h) {
+            return '<a href="#/" data-q="' + esc(h) + '">' + esc(h) + '</a>';
+          }).join(', ') + '.';
+        }
+      }
+      el.innerHTML = '<li class="state">' + msg + '</li>';
       return;
     }
     el.innerHTML = list.map(function (x) {
@@ -213,14 +360,17 @@
     }
     setTitle(r.title);
     var b = r.bbq || null;
+    var links = (r.sections || []).map(function (id) {
+      return '<a href="' + esc(listHref(id, '')) + '">' + esc(sectionTitle(id)) + '</a>';
+    }).concat(topicIdsOf(r).map(function (id) {
+      return '<a href="' + esc(listHref('', id)) + '">' + esc(topicTitle(id)) + '</a>';
+    }));
     app.innerHTML =
-      (state.section
-        ? '<a class="back" href="#/s/' + encodeURIComponent(state.section) + '">← ' + esc(sectionTitle(state.section)) + '</a>'
+      (state.section || state.topic
+        ? '<a class="back" href="' + esc(listHref(state.section, state.topic)) + '">← ' + esc(filterTitle()) + '</a>'
         : '<a class="back" href="#/">← Все рецепты</a>') +
       '<article class="recipe">' +
-      ((r.sections || []).length ? '<div class="eyebrow">' + r.sections.map(function (id) {
-        return '<a href="#/s/' + encodeURIComponent(id) + '">' + esc(sectionTitle(id)) + '</a>';
-      }).join(' · ') + '</div>' : '') +
+      (links.length ? '<div class="eyebrow">' + links.join(' · ') + '</div>' : '') +
       '<h1>' + esc(r.title) + '</h1>' +
       '<div class="meta">' + metaLine(r) + '</div>' +
       (b ? bbqSummary(b) : '') +
@@ -242,8 +392,9 @@
   function route() {
     var m = location.hash.match(/^#\/r\/(.+)$/);
     if (m) return renderRecipe(safeDecode(m[1]));
-    var sm = location.hash.match(/^#\/s\/(.+)$/);
-    state.section = sm ? safeDecode(sm[1]) : '';
+    var fm = location.hash.replace(/^#\/?/, '').match(/^(?:s\/([^\/]+))?(?:\/?t\/([^\/]+))?$/);
+    state.section = fm && fm[1] ? safeDecode(fm[1]) : '';
+    state.topic = fm && fm[2] ? safeDecode(fm[2]) : '';
     renderList();
   }
 
@@ -251,6 +402,10 @@
     .then(function (data) {
       recipes = data.recipes;
       sections = data.sections;
+      topics = data.topics || [];
+      recipeTopics = data.recipeTopics || {};
+      synonyms = buildSynonyms(data.synonyms);
+      buildVocab();
       countEl.textContent = recipes.length + ' ' + plural(recipes.length, 'рецепт', 'рецепта', 'рецептов');
       window.addEventListener('hashchange', route);
       route();
