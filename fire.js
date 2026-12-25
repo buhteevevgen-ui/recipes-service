@@ -3,15 +3,19 @@
    Только в теме ember; в других темах холст скрыт (CSS) и цикл не идёт. При prefers-reduced-motion
    рисуется один неподвижный кадр. Холст декоративный: pointer-events: none, aria-hidden.
    Холст прижат к низу окна (bottom: 0), его высота в CSS задаётся в пикселях равной высоте картинки,
-   поэтому при сворачивании панелей браузера на телефоне огонь не растягивается и остаётся внизу.
+   поэтому при сворачивании панелей браузера на телефоне огонь не растягивается.
    Картинка делается по большему из высоты окна и высоты экрана, чтобы после сворачивания панелей
-   фон не обрывался сверху. */
+   фон не обрывался сверху.
+   Внизу лежит слой углей (BED рядов): на iPhone с Safari 26 нижняя панель плавающая, при её сворачивании
+   нижний край окна сдвигается примерно на 40 px, а Safari красит область панели в цвет низа холста.
+   Угли тёмные и почти непрозрачные: сдвиг выглядит как колебание жара, а светлый текст над ними читается. */
 (function () {
   'use strict';
   var root = document.documentElement;
   var CELL = 4;
   var STEP = 1 / 20;
   var FH = 24;
+  var BED = 10;
   var PAL_N = 28;
   var MAX_SCREEN_H = 1200;
   var little = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
@@ -51,7 +55,7 @@
   function newSpark(initial) {
     return {
       x: Math.random() * W,
-      y: initial ? Math.random() * H : H + rnd(0, 12),
+      y: initial ? Math.random() * H : H - BED + rnd(0, 8),
       vy: rnd(6, 15),
       ph: rnd(0, 6.28), fr: rnd(0.5, 1.6), amp: rnd(1, 5),
       s: Math.random() < 0.7 ? 1 : 2,
@@ -116,9 +120,21 @@
     }
   }
 
+  function bedPixel(x, r, t) {
+    var k = r / (BED - 1);
+    var cr = 120 - 80 * k, cg = 38 - 26 * k, cb = 10 - 3 * k;
+    var n = Math.sin(x * 12.9898 + r * 78.233 + Math.floor(t * 3) * 3.7) * 43758.5453;
+    n -= Math.floor(n);
+    if (n > 0.9) {
+      var g = (n - 0.9) * 10, s = 1 - k * 0.5;
+      cr += 28 * g * s; cg += 12 * g * s; cb += 2 * g;
+    }
+    return rgba(Math.round(cr), Math.round(cg), Math.round(cb), 0.96);
+  }
+
   function draw(t, still) {
     buf.fill(0);
-    var i, L, S, a, col;
+    var i, x, r, L, S, a, col;
     for (i = 0; i < lights.length; i++) {
       L = lights[i];
       a = Math.sin(L.ph + (still ? 0 : t) * 6.28 / L.per);
@@ -127,7 +143,11 @@
       var yy = still ? L.y : ((L.y - L.dy * t) % H + H) % H;
       put(L.x, yy, 1, rgba(L.c[0], L.c[1], L.c[2], a));
     }
-    var off = (H - FH) * W;
+    for (r = 0; r < BED; r++) {
+      var rowOff = (H - BED + r) * W;
+      for (x = 0; x < W; x++) buf[rowOff + x] = bedPixel(x, r, still ? 0 : t);
+    }
+    var off = (H - FH - BED) * W;
     for (i = 0; i < heat.length; i++) {
       if (heat[i] > 0) buf[off + i] = PAL[heat[i]];
     }
