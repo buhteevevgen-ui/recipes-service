@@ -1,5 +1,6 @@
 // Загрузка данных рецептов. Один источник для app.js и scale.js.
-// Формат: data/index.json — { sections: [...], recipes: [{ id, file }] }; каждый рецепт лежит в своём файле data/<file>.
+// Формат: data/index.json — { sections: [...], topics: [...], synonyms: [...], recipes: [{ id, file, topics }] }; каждый рецепт лежит в своём файле data/<file>.
+// Темы рецептов (id тем) лежат в индексе, а не в файлах рецептов; результат: { recipes, sections, topics, recipeTopics, synonyms }.
 // Результат кешируется: повторные вызовы load() не делают новых запросов.
 (function () {
   'use strict';
@@ -21,7 +22,17 @@
         return Promise.all(items.map(function (item) {
           return getJson(BASE + item.file);
         })).then(function (recipes) {
-          return { recipes: recipes, sections: Array.isArray(index.sections) ? index.sections : [] };
+          var recipeTopics = {};
+          items.forEach(function (item) {
+            if (Array.isArray(item.topics) && item.topics.length) recipeTopics[String(item.id)] = item.topics;
+          });
+          return {
+            recipes: recipes,
+            sections: Array.isArray(index.sections) ? index.sections : [],
+            topics: Array.isArray(index.topics) ? index.topics : [],
+            recipeTopics: recipeTopics,
+            synonyms: Array.isArray(index.synonyms) ? index.synonyms : []
+          };
         });
       });
       // При ошибке следующий вызов попробует снова
