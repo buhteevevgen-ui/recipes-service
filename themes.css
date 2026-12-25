@@ -189,9 +189,11 @@
 [data-theme="ember"] .fire-end { display: block; }
 [data-theme="ember"] body { position: relative; padding-bottom: 150px; }
 
-/* Тёплое свечение снизу экрана, без резкого края: высота 70vh, затухание до нуля на 80 %.
-   Контраст (расчёт для фона #0e0a08 при полной непрозрачности свечения у нижнего края): приглушённый текст
-   #d6c3b0 около 6,0:1, основной #f5ede4 около 8,9:1; под карточками фон иной, в браузере не замерено. */
+/* Тёплое свечение снизу экрана: высота 70vh, затухание до нуля на 80 %. Нижние 120 px гаснут маской до
+   полной прозрачности: у самого края экрана цвета нет, поэтому на iPhone у нижней панели Safari нет
+   видимой линии (фиксированный слой заканчивается над панелью). Контраст (расчёт для фона #0e0a08
+   при непрозрачности 0,38, с маской выше будет не ниже): приглушённый текст #d6c3b0 около 6,0:1, основной #f5ede4
+   около 8,9:1; под карточками фон иной, в браузере не замерено. */
 [data-theme="ember"] body::before {
   content: '';
   position: fixed;
@@ -200,6 +202,8 @@
   z-index: -1;
   pointer-events: none;
   background: radial-gradient(90% 100% at 50% 100%, rgba(255, 110, 20, 0.38), rgba(220, 90, 25, 0.18) 45%, transparent 80%);
+  -webkit-mask-image: linear-gradient(to top, transparent 0, #000 120px);
+  mask-image: linear-gradient(to top, transparent 0, #000 120px);
   animation: ember-glow 3.4s ease-in-out infinite alternate;
 }
 @keyframes ember-glow {
