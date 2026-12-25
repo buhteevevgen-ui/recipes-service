@@ -1,0 +1,54 @@
+{
+  "sections": [
+    {
+      "id": "everyday",
+      "title": "На каждый день"
+    },
+    {
+      "id": "grill",
+      "title": "Гриль"
+    },
+    {
+      "id": "smoker",
+      "title": "Смокер"
+    },
+    {
+      "id": "party",
+      "title": "На компанию"
+    }
+  ],
+  "recipes": [
+    {
+      "id": 1,
+      "file": "recipes/1.json"
+    },
+    {
+      "id": 2,
+      "file": "recipes/2.json"
+    },
+    {
+      "id": 3,
+      "file": "recipes/3.json"
+    },
+    {
+      "id": 4,
+      "file": "recipes/4.json"
+    },
+    {
+      "id": 5,
+      "file": "recipes/5.json"
+    },
+    {
+      "id": 6,
+      "file": "recipes/6.json"
+    },
+    {
+      "id": 7,
+      "file": "recipes/7.json"
+    },
+    {
+      "id": 8,
+      "file": "recipes/8.json"
+    }
+  ]
+}
