@@ -113,8 +113,8 @@
   }
 
   function parseWeight(s) {
-    s = String(s).replace(/\\s+/g, '').replace(',', '.');
-    if (!/^\\d+(\\.\\d+)?$/.test(s)) return null;
+    s = String(s).replace(/\s+/g, '').replace(',', '.');
+    if (!/^\d+(\.\d+)?$/.test(s)) return null;
     var v = parseFloat(s);
     return v >= MIN_KG && v <= MAX_KG ? v : null;
   }
@@ -149,7 +149,7 @@
     var art = app.querySelector('article.recipe');
     if (!art || art.getAttribute('data-scale')) return;
     if (!recipes) { load(); return; }
-    var m = location.hash.match(/^#\\/r\\/(.+)$/);
+    var m = location.hash.match(/^#\/r\/(.+)$/);
     if (!m) return;
     var id;
     try { id = decodeURIComponent(m[1]); } catch (e) { return; }
@@ -184,7 +184,7 @@
     var box = el('div', 'scale');
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', 'Пересчёт по весу');
-    box.appendChild(el('p', 'scale-base', 'Основной продукт: ' + String(base.item) + ', по рецепту ' + trim(baseKg, 2) + '\\u00a0кг'));
+    box.appendChild(el('p', 'scale-base', 'Основной продукт: ' + String(base.item) + ', по рецепту ' + trim(baseKg, 2) + '\u00a0кг'));
     var row = el('div', 'scale-row');
     var field = el('div', 'field');
     var label = el('label', 'label', 'Вес, кг');
@@ -222,7 +222,7 @@
           if (same) { li.textContent = tg.orig[i]; continue; }
           if (scalable(x)) { li.textContent = itemText(x, k); continue; }
           li.textContent = tg.orig[i];
-          if (/\\d/.test(tg.orig[i])) li.appendChild(el('span', 'scale-skip', ' (не пересчитано)'));
+          if (/\d/.test(tg.orig[i])) li.appendChild(el('span', 'scale-skip', ' (не пересчитано)'));
         }
       });
       texts.forEach(function (tx) { tx.node.nodeValue = same ? tx.orig : scaleText(tx.orig, k); });
@@ -235,7 +235,7 @@
     }
     function update() {
       var w = parseWeight(input.value);
-      if (w === null) { show('Введите вес от 0,1 до 20\\u00a0кг, например 1,5.', true); return; }
+      if (w === null) { show('Введите вес от 0,1 до 20\u00a0кг, например 1,5.', true); return; }
       var k = w / baseKg;
       apply(k);
       if (Math.abs(k - 1) < 1e-9) { show('', false); return; }
