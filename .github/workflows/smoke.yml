@@ -61,7 +61,7 @@ jobs:
             SERVER_PID=$!
             trap 'kill "$SERVER_PID"' EXIT
             for i in $(seq 1 20); do
-              curl -fsS http://127.0.0.1:8000/recipes.json >/dev/null && break
+              curl -fsS http://127.0.0.1:8000/data/index.json >/dev/null && break
               sleep 0.5
             done
           fi
