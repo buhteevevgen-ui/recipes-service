@@ -252,10 +252,9 @@
   function load() {
     if (loading) return;
     loading = true;
-    fetch('recipes.json', { cache: 'no-cache' })
-      .then(function (res) { if (!res.ok) throw new Error(res.status); return res.json(); })
+    window.RecipesData.load()
       .then(function (data) {
-        recipes = Array.isArray(data) ? data : (data.recipes || []);
+        recipes = data.recipes;
         enhance();
       })
       .catch(function () { loading = false; });

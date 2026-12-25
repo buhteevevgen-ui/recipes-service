@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Книга рецептов: хранение и поиск рецептов в recipes.json.
+"""Книга рецептов: хранение и поиск рецептов в папке data/.
 
 Команды:
   python recipes.py add               — добавить рецепт (интерактивно)
@@ -9,7 +9,9 @@
   python recipes.py search орзо сыр   — поиск (все слова должны встретиться)
   python recipes.py show 1            — показать рецепт по номеру
   python recipes.py delete 1          — удалить рецепт
+  python recipes.py migrate           — один раз разнести старый recipes.json по файлам data/
 
+Хранение: data/index.json (разделы и список файлов) и data/recipes/<номер>.json.
 Нужен только Python 3, без внешних библиотек.
 """
 import json
@@ -17,22 +19,80 @@ import re
 import sys
 from pathlib import Path
 
-DB_PATH = Path(__file__).with_name("recipes.json")
+ROOT = Path(__file__).resolve().parent
+DATA_DIR = ROOT / "data"
+INDEX_PATH = DATA_DIR / "index.json"
+RECIPES_DIR = DATA_DIR / "recipes"
+LEGACY_PATH = ROOT / "recipes.json"
 
 # Веса полей при поиске: совпадение в названии важнее остального.
 WEIGHTS = {"title": 5, "tags": 3, "ingredients": 2, "steps": 1, "notes": 1}
 STEM_LEN = 5
 
 
+def write_json(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+
+
+def read_json(path):
+    with path.open(encoding="utf-8") as f:
+        return json.load(f)
+
+
+def recipe_file(rid):
+    return f"recipes/{rid}.json"
+
+
 def load():
-    if not DB_PATH.exists():
-        return {"recipes": []}
-    with DB_PATH.open(encoding="utf-8") as f:
-        data = json.load(f)
-    if isinstance(data, list):  # поддержка старого формата — просто список
-        data = {"recipes": data}
-    data.setdefault("sections", [])
-    return data
+    if not INDEX_PATH.exists():
+        return {"sections": [], "recipes": []}
+    index = read_json(INDEX_PATH)
+    recipes = [read_json(DATA_DIR / item["file"]) for item in index.get("recipes", [])]
+    return {"sections": index.get("sections", []), "recipes": recipes}
+
+
+def save(data):
+    index = {
+        "sections": data["sections"],
+        "recipes": [{"id": r["id"], "file": recipe_file(r["id"])} for r in data["recipes"]],
+    }
+    keep = set()
+    for r in data["recipes"]:
+        write_json(DATA_DIR / recipe_file(r["id"]), r)
+        keep.add((DATA_DIR / recipe_file(r["id"])).resolve())
+    if RECIPES_DIR.exists():
+        for p in RECIPES_DIR.glob("*.json"):
+            if p.resolve() not in keep:
+                p.unlink()
+    write_json(INDEX_PATH, index)
+
+
+def cmd_migrate():
+    if INDEX_PATH.exists():
+        print("data/index.json уже есть: миграция не нужна, ничего не изменено.")
+        return 1
+    if not LEGACY_PATH.exists():
+        print("recipes.json не найден.")
+        return 1
+    legacy = read_json(LEGACY_PATH)
+    if isinstance(legacy, list):
+        legacy = {"recipes": legacy}
+    legacy.setdefault("sections", [])
+    ids = [r["id"] for r in legacy["recipes"]]
+    if len(ids) != len(set(ids)):
+        print("В recipes.json повторяются номера рецептов, миграция остановлена.")
+        return 1
+    save(legacy)
+    back = load()
+    if back["recipes"] != legacy["recipes"] or back["sections"] != legacy["sections"]:
+        print("ОШИБКА: данные после записи не совпали с исходными. Проверьте папку data/.")
+        return 1
+    print(f"Готово: рецептов {len(legacy['recipes'])}, разделов {len(legacy['sections'])}. "
+          "Данные после записи сверены с recipes.json, различий нет.")
+    return 0
 
 
 def section_title(data, sid):
@@ -45,12 +105,6 @@ def find_section(data, name):
         if name in (s["id"].lower(), s["title"].lower().replace("ё", "е")):
             return s
     return next((s for s in data["sections"] if name in s["title"].lower().replace("ё", "е")), None)
-
-
-def save(data):
-    with DB_PATH.open("w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-        f.write("\n")
 
 
 def normalize(text):
@@ -212,6 +266,8 @@ def main(argv):
         print(__doc__)
         return
     cmd, args = argv[1], argv[2:]
+    if cmd == "migrate":
+        sys.exit(cmd_migrate())
     data = load()
 
     if cmd == "add":
