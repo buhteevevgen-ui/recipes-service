@@ -1,11 +1,11 @@
 name: Запрос QA
-description: Что проверить независимо от исполнителя. QA получает ссылки и критерии, а не рассуждения Engineer.
+description: Что проверить независимо от исполнителя. QA получает ссылки и критерии, а не рассуждения исполнителя.
 title: "QA: PR #"
 body:
   - type: markdown
     attributes:
       value: |
-        QA читает issue, diff, PR и приложенные доказательства. QA не читает чаты и рассуждения исполнителя: не пересказывайте их в этом запросе.
+        QA читает issue (если есть), diff, PR и приложенные доказательства. QA не читает чаты и рассуждения исполнителя: не пересказывайте их в этом запросе.
   - type: input
     id: pr
     attributes:
@@ -24,10 +24,8 @@ body:
   - type: input
     id: brief
     attributes:
-      label: Задание (issue)
-      description: Ссылка на issue с ТЗ, по которому сделана работа.
-    validations:
-      required: true
+      label: Задание (issue), если есть
+      description: Ссылка на issue с ТЗ, по которому сделана работа. Если issue нет, напишите «нет»: цель указана в описании PR.
   - type: textarea
     id: scope
     attributes:
@@ -46,11 +44,11 @@ body:
     id: evidence
     attributes:
       label: Доказательства для QA
-      description: Ссылки на отчёт Engineer, комментарий smoke, логи, скриншоты. Только результаты и данные.
+      description: Ссылки на описание PR с отчётом, комментарий smoke, логи, скриншоты. Только результаты и данные.
   - type: checkboxes
     id: independence
     attributes:
       label: Независимость QA
       options:
-        - label: В запросе нет рассуждений и версий причин от Engineer, только ссылки, критерии и доказательства.
+        - label: В запросе нет рассуждений и версий причин от исполнителя, только ссылки, критерии и доказательства.
           required: true
