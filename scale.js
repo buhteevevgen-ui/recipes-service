@@ -179,6 +179,7 @@
 
     var baseKg = weightKg(base);
     var nitrite = !!marinade && hasNitrite(marinade);
+    var nitriteDry = !nitrite && hasNitrite(r.ingredients);
 
     var box = el('div', 'scale');
     box.setAttribute('role', 'group');
@@ -240,6 +241,7 @@
       if (Math.abs(k - 1) < 1e-9) { show('', false); return; }
       var text = 'Количества в шагах и заметках пересчитаны; время и температуры не меняются. Строки с пометкой «не пересчитано» проверьте вручную.';
       if (nitrite) text += ' Мясо должно быть полностью покрыто рассолом; нитритная соль считается пропорционально весу мяса.';
+      else if (nitriteDry) text += ' Нитритная соль считается пропорционально весу мяса: сверьте дозу с инструкцией на упаковке вашей смеси и не превышайте её.';
       show(text, false);
     }
     input.addEventListener('input', update);
