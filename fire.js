@@ -1,7 +1,11 @@
 /* Огни «Жара» (T-17): пиксельный огонь снизу экрана, летящие искры и мерцающие огоньки на фоне.
    Один холст на весь экран позади содержимого: сетка в 4 CSS-пикселя, масштаб без сглаживания.
    Только в теме ember; в других темах холст скрыт (CSS) и цикл не идёт. При prefers-reduced-motion
-   рисуется один неподвижный кадр. Холст декоративный: pointer-events: none, aria-hidden. */
+   рисуется один неподвижный кадр. Холст декоративный: pointer-events: none, aria-hidden.
+   Холст прижат к низу окна (bottom: 0), его высота в CSS задаётся в пикселях равной высоте картинки,
+   поэтому при сворачивании панелей браузера на телефоне огонь не растягивается и остаётся внизу.
+   Картинка делается по большему из высоты окна и высоты экрана, чтобы после сворачивания панелей
+   фон не обрывался сверху. */
 (function () {
   'use strict';
   var root = document.documentElement;
@@ -9,6 +13,7 @@
   var STEP = 1 / 20;
   var FH = 24;
   var PAL_N = 28;
+  var MAX_SCREEN_H = 1200;
   var little = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
   var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   var canvas = null, ctx = null, img = null, buf = null;
@@ -56,11 +61,14 @@
 
   function setup() {
     var w = Math.max(1, root.clientWidth || window.innerWidth);
-    var h = Math.max(1, window.innerHeight);
+    var inner = Math.max(1, window.innerHeight);
+    var scr = (window.screen && window.screen.height) ? Math.min(window.screen.height, MAX_SCREEN_H) : 0;
+    var h = Math.max(inner, scr);
     W = Math.ceil(w / CELL);
     H = Math.ceil(h / CELL);
-    lastW = w; lastH = h;
+    lastW = w; lastH = inner;
     canvas.width = W; canvas.height = H;
+    canvas.style.height = (H * CELL) + 'px';
     img = ctx.createImageData(W, H);
     buf = new Uint32Array(img.data.buffer);
     heat = new Uint8Array(W * FH);
